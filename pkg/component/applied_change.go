@@ -1,6 +1,7 @@
 package component
 
 import (
+	"bytes"
 	"fmt"
 	"maps"
 	"slices"
@@ -104,7 +105,12 @@ func decodeFieldSet(entry metav1.ManagedFieldsEntry) (*fieldpath.Set, error) {
 	if entry.FieldsV1 == nil {
 		return set, nil
 	}
-	if err := set.FromJSON(entry.FieldsV1.GetRawReader()); err != nil {
+	// apimachinery v0.34 and v0.35 have no FieldsV1.GetRawReader.
+	raw, err := entry.FieldsV1.MarshalJSON()
+	if err != nil {
+		return nil, fmt.Errorf("failed to read managed fields of %q: %w", entry.Manager, err)
+	}
+	if err := set.FromJSON(bytes.NewReader(raw)); err != nil {
 		return nil, fmt.Errorf("failed to decode managed fields of %q: %w", entry.Manager, err)
 	}
 	return set, nil

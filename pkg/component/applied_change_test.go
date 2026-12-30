@@ -342,11 +342,51 @@ func TestOwnedListOrderChanged(t *testing.T) {
 	}
 }
 
+func TestDecodeFieldSet(t *testing.T) {
+	data := fieldpath.NewSet(fieldpath.MakePathOrDie("data"))
+
+	tests := []struct {
+		name    string
+		fields  string
+		want    *fieldpath.Set
+		wantErr string
+	}{
+		{name: "JSON", fields: `{"f:data":{}}`, want: data},
+		{name: "CBOR", fields: "\xa1\x46f:data\xa0", want: data},
+		{name: "no fields", fields: `{}`, want: fieldpath.NewSet()},
+		{name: "malformed JSON", fields: `{"f:data"`, wantErr: `failed to decode managed fields of "test-manager"`},
+		{name: "malformed CBOR", fields: "\xa1", wantErr: `failed to read managed fields of "test-manager"`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			raw := &metav1.FieldsV1{}
+			require.NoError(t, raw.UnmarshalJSON([]byte(tt.fields)))
+
+			got, err := decodeFieldSet(metav1.ManagedFieldsEntry{Manager: "test-manager", FieldsV1: raw})
+
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			assert.True(t, tt.want.Equals(got), "got %s", got)
+		})
+	}
+
+	t.Run("nil FieldsV1", func(t *testing.T) {
+		got, err := decodeFieldSet(metav1.ManagedFieldsEntry{Manager: "test-manager"})
+
+		require.NoError(t, err)
+		assert.True(t, got.Empty())
+	})
+}
+
 func TestAppliedObjectChanged_ComparesWholeObjectWhenEntryVersionsDiffer(t *testing.T) {
 	const manager = "test-manager"
 	entry := func(apiVersion, fields string) metav1.ManagedFieldsEntry {
 		raw := &metav1.FieldsV1{}
-		raw.SetRawString(fields)
+		require.NoError(t, raw.UnmarshalJSON([]byte(fields)))
 		return metav1.ManagedFieldsEntry{
 			Manager:    manager,
 			Operation:  metav1.ManagedFieldsOperationApply,

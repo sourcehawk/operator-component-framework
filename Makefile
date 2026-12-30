@@ -96,7 +96,7 @@ fmt-md: prettier ## Format Markdown files.
 PLUGIN_SKILLS := plugin/skills
 
 .PHONY: sync-plugin
-sync-plugin: prettier ## Sync framework docs into the Claude plugin skill references, rewriting their links.
+sync-plugin: prettier ## Sync framework docs into the plugin skill references, rewriting their links.
 	go run ./internal/pluginsync/syncplugin
 	$(PRETTIER) --write --log-level warn '$(PLUGIN_SKILLS)/*/references/**/*.md'
 

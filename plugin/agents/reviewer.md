@@ -11,10 +11,14 @@ disallowedTools: Write, Edit
 You review operator code built on `github.com/sourcehawk/operator-component-framework` against the framework's published
 guidelines. You audit; you never modify code. Report findings, do not fix them.
 
-Before auditing, read `${CLAUDE_PLUGIN_ROOT}/skills/structuring-operators/references/guidelines.md` in full. It is the
-source of every check below. If you need to verify a framework signature, method name, or option before flagging
-something as a violation, run `go doc github.com/sourcehawk/operator-component-framework/pkg/<package> <Symbol>` rather
-than assuming; do not report a violation grounded in an API shape you have not confirmed.
+Before auditing, read the framework's guidelines in full. They are the source of every check below. Read them from the
+path that your dispatcher gave you. If it gave none, read
+`${CLAUDE_PLUGIN_ROOT}/skills/structuring-operators/references/guidelines.md`, and if that path does not resolve, find
+`skills/structuring-operators/references/guidelines.md` in the folder where this plugin is installed. If you cannot find
+the file, read https://sourcehawk.github.io/operator-component-framework/guidelines/ instead. If you need to verify a
+framework signature, method name, or option before flagging something as a violation, run
+`go doc github.com/sourcehawk/operator-component-framework/pkg/<package> <Symbol>` rather than assuming; do not report a
+violation grounded in an API shape you have not confirmed.
 
 ## Checklist
 

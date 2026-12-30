@@ -122,19 +122,36 @@ Update documentation in the **same response** as the code change — never leave
 
 When updating documentation in markdown files, make sure to run `make fmt-md` for consistent formatting.
 
-### Claude Code plugin
+### Coding agent plugin
 
-The repository ships a Claude Code plugin for framework consumers in `plugin/` (marketplace manifest at
-`.claude-plugin/marketplace.json`). Three rules keep it accurate:
+The repository ships a plugin for framework consumers in `plugin/`. The same folder works in Claude Code, Codex, and
+Antigravity (`agy`, the successor of Gemini CLI):
+
+| Host        | Plugin manifest                     | Marketplace manifest               |
+| ----------- | ----------------------------------- | ---------------------------------- |
+| Claude Code | `plugin/.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json`  |
+| Codex       | `plugin/plugin.json`                | `.agents/plugins/marketplace.json` |
+| Antigravity | `plugin/plugin.json`                | none, installed by repository URL  |
+
+These rules keep it accurate and portable:
 
 - Files under `plugin/skills/*/references/` are generated copies of `docs/` files. Never edit them by hand; edit the
   source under `docs/` and run `make sync-plugin`. The sync rewrites each relative link for the plugin layout and fails
-  when a link in `plugin/` resolves to no file.
+  when a link in `plugin/` resolves to no file. It also empties each `references/` folder first, so put a hand-written
+  file beside `SKILL.md` instead.
 - When changing public API behaviour, check whether the distilled guidance in the affected `plugin/skills/*/SKILL.md` is
   stale and update it in the same response.
-- Do not add a `version` to `plugin/.claude-plugin/plugin.json` or to the marketplace entry. Claude Code caches a plugin
-  by that version, and without one it uses the commit. Consumers pin the marketplace `ref` to a framework tag, so the
-  commit makes each tag install its own plugin. A version that a release forgets to change keeps them on old skills.
+- Do not add a `version` to either `plugin.json` or to a marketplace entry. Claude Code caches a plugin by that version,
+  and without one it uses the commit. Consumers pin the marketplace `ref` to a framework tag, so the commit makes each
+  tag install its own plugin. A version that a release forgets to change keeps them on old skills.
+- Keep the `name`, `description`, and links of the two `plugin.json` files the same.
+- Ship a workflow as a skill, never as a file in `commands/`. Codex and Antigravity load no commands.
+- In a skill, name another file relative to the folder of its `SKILL.md`. `${CLAUDE_PLUGIN_ROOT}` resolves only in
+  Claude Code. Do not rely on `$ARGUMENTS` alone either: say where the input comes from when the host does not fill it
+  in.
+- Codex does not register the agents in `plugin/agents/`. A skill that dispatches one must also say what to do without
+  it.
+- Keep the body of each `SKILL.md` under 24000 bytes. Antigravity drops the rest. The padding of a wide table counts.
 
 ### Examples
 

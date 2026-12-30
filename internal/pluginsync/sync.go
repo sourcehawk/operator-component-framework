@@ -1,4 +1,4 @@
-// Package pluginsync copies the framework docs into the reference folders of the Claude Code plugin skills and
+// Package pluginsync copies the framework docs into the reference folders of the plugin skills and
 // rewrites their relative links, so that each link resolves in the plugin layout.
 package pluginsync
 

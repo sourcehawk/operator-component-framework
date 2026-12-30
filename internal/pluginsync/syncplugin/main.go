@@ -1,4 +1,4 @@
-// Command syncplugin copies the framework docs into the Claude Code plugin skills and fails when a relative link in
+// Command syncplugin copies the framework docs into the plugin skills and fails when a relative link in
 // the plugin resolves to no file. Run it from the repository root, through make sync-plugin.
 package main
 

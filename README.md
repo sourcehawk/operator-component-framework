@@ -128,22 +128,45 @@ Full documentation, including a step-by-step tutorial, is at
 
 The full Go API reference is on [pkg.go.dev](https://pkg.go.dev/github.com/sourcehawk/operator-component-framework).
 
-## Claude Code plugin
+## Coding agent plugin
 
-The repository ships a [Claude Code](https://code.claude.com) plugin that teaches Claude the framework's concepts and
-idioms: skills for components, primitives, custom resource wrappers, operator structure, and testing, plus scaffolding
-commands and a guidelines reviewer.
+The repository ships a plugin that teaches a coding agent the framework's concepts and idioms: skills for components,
+primitives, custom resource wrappers, operator structure, and testing, plus scaffolding skills and a guidelines
+reviewer. It works in [Claude Code](https://code.claude.com), [Codex](https://developers.openai.com/codex), and
+[Antigravity](https://antigravity.google), the successor of Gemini CLI.
 
-Install it for yourself from this repository:
+In each of them, pin the plugin to the framework tag your `go.mod` requires, so the skills describe the same API you
+compile against. Without a pin the plugin tracks the default branch, and the guidance can drift ahead of your release.
+
+Codex and Antigravity need tag `v0.25.0` or later. An older tag installs there without an error, but some of the skills
+are missing, renamed, or cut off.
+
+| Skill                  | What it does                                        |
+| ---------------------- | --------------------------------------------------- |
+| `docs <topic>`         | Answers a question from the bundled framework docs  |
+| `new-component [name]` | Scaffolds a component in your operator              |
+| `new-wrapper [kind]`   | Scaffolds a primitive wrapper for a custom resource |
+| `review [scope]`       | Audits your operator against the guidelines         |
+
+The agent loads the other skills by itself when your task matches them.
+
+### Claude Code
+
+Install it for yourself from this repository. Replace `<tag>` with your framework tag:
 
 ```
-/plugin marketplace add sourcehawk/operator-component-framework
+/plugin marketplace add sourcehawk/operator-component-framework@<tag>
 /plugin install ocf
 ```
 
+To move to another tag, remove the marketplace first, and then run the two commands above with the new tag:
+
+```
+/plugin marketplace remove operator-component-framework
+```
+
 To share it with everyone working on your operator, commit the marketplace and plugin to your repository's
-`.claude/settings.json`. Pin `ref` to the framework tag your `go.mod` requires, so the skills Claude reads describe the
-same API you compile against:
+`.claude/settings.json`, with `ref` set to your framework tag:
 
 ```json
 {
@@ -163,10 +186,38 @@ same API you compile against:
 ```
 
 Collaborators are prompted to install the plugin the first time they trust the project folder. Bump `ref` in the same
-commit that bumps the framework in `go.mod`; without it the marketplace tracks the default branch and the guidance can
-drift ahead of your pinned release.
+commit that bumps the framework in `go.mod`.
 
 Then use `/ocf:docs <topic>`, `/ocf:new-component`, `/ocf:new-wrapper`, and `/ocf:review` inside your operator project.
+
+### Codex
+
+Replace `<tag>` with your framework tag:
+
+```bash
+codex plugin marketplace add sourcehawk/operator-component-framework --ref <tag>
+codex plugin add ocf@operator-component-framework
+```
+
+Then mention a skill as `$ocf:docs`, `$ocf:new-component`, `$ocf:new-wrapper`, or `$ocf:review`.
+
+To move to another tag, remove the marketplace first, and then run the two commands above with the new tag. If you skip
+this step, Codex keeps the skills of the old tag:
+
+```bash
+codex plugin marketplace remove operator-component-framework
+```
+
+### Antigravity
+
+Replace `<tag>` with your framework tag:
+
+```bash
+agy plugin install https://github.com/sourcehawk/operator-component-framework/tree/<tag>/plugin
+```
+
+Then pick the `docs`, `new-component`, `new-wrapper`, or `review` skill from the `/` menu. To move to another tag, run
+the command again with the new tag.
 
 ## Contributing
 

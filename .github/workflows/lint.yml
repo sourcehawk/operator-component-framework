@@ -31,7 +31,7 @@ jobs:
         run: make lint
 
   plugin:
-    name: Validate Claude plugin
+    name: Validate plugin
     runs-on: ubuntu-latest
     steps:
       - name: Clone the code
@@ -58,5 +58,36 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
 
-      - name: Validate plugin and marketplace
+      - name: Validate plugin and marketplace for Claude Code
         run: claude plugin validate .
+
+      - name: Install Codex
+        run: npm install -g @openai/codex
+
+      # Codex has no validate command, so install the plugin and compare the skills that reach the prompt.
+      - name: Install plugin in Codex and check that every skill loads
+        run: |
+          CODEX_HOME="$(mktemp -d)"
+          export CODEX_HOME
+          codex plugin marketplace add "$PWD"
+          codex plugin add ocf@operator-component-framework
+          ls plugin/skills | sort > "$RUNNER_TEMP/want"
+          codex debug prompt-input hi | grep -oE '\bocf:[a-z-]+: ' | tr -d ' ' | cut -d: -f2 | sort -u > "$RUNNER_TEMP/got"
+          diff "$RUNNER_TEMP/want" "$RUNNER_TEMP/got"
+
+      - name: Install Antigravity CLI
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh -o "$RUNNER_TEMP/install-agy.sh"
+          bash "$RUNNER_TEMP/install-agy.sh"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # A missing version is deliberate (see .ai/base.md). Every other warning is content that Antigravity does not load,
+      # such as the part of a skill above its size limit.
+      - name: Validate plugin for Antigravity
+        run: |
+          agy plugin validate --json plugin > "$RUNNER_TEMP/agy.json" || true
+          jq '.findings' "$RUNNER_TEMP/agy.json"
+          jq -e '[.findings[]
+            | select(.severity != "note")
+            | select((.message | startswith("no version:")) | not)
+          ] | length == 0' "$RUNNER_TEMP/agy.json"

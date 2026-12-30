@@ -1,14 +1,22 @@
 ---
-description: Scaffold a new operator-component-framework component in this operator
-argument-hint: [component name]
+name: new-component
+description:
+  Use when asked to scaffold or add a new component in an operator built on the operator-component-framework
+  (github.com/sourcehawk/operator-component-framework).
+argument-hint: "[component name]"
 ---
 
-Scaffold a new component in this operator project. Component name (may be empty): $ARGUMENTS
+# Scaffold a component
 
-First invoke the `ocf:building-components` skill and follow it. Then:
+Scaffold a new component in this operator project. Component name the user gave: $ARGUMENTS
+
+If no name follows the colon, or a literal placeholder does, take the name from the user's message, and ask for it if
+the message has none.
+
+First invoke this plugin's `building-components` skill (`ocf:building-components`) and follow it. Then:
 
 1. Confirm this project uses the framework: `go.mod` must require `github.com/sourcehawk/operator-component-framework`.
-   If it does not, stop and say this command is for operators built on that framework.
+   If it does not, stop and say this skill is for operators built on that framework.
 2. Study one existing component in this repository (search for the framework's component builder usage) and match its
    file layout, naming, and registration wiring. Consistency with the existing operator beats any generic template.
 3. Gather what you need before writing code. Ask the user, one question at a time, anything you cannot infer:

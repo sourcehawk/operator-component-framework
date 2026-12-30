@@ -153,54 +153,22 @@ func (m *Mutator) Apply() error {
 }
 ```
 
-**Extend the generated mutator with `editors` instead of hand-rolled loops.** The mutator sketched above is written by
-hand, so its seam is whatever you gave it (`SetReplicas`). A scaffolded mutator is the same contract with a different
-surface: it emits a general `Edit(func(*T) error)` and `EditObjectMetadata`, and that is what you extend. Those two are
-enough for a flat spec and not enough for a CRD that carries a pod template per node group, a common shape once a CRD
-describes a clustered workload. Written by hand, every container mutation repeats the same find-the-container-or-add-it
-loop. Every editor in `pkg/mutation/editors` has an exported constructor that takes a pointer to the field it edits, so
-it works on a container or pod spec nested anywhere in your CRD:
-`editors.NewContainerEditor(container *corev1.Container)`, `editors.NewPodSpecEditor(spec *corev1.PodSpec)`,
-`editors.NewObjectMetaEditor(meta *metav1.ObjectMeta)`. Pair them with `pkg/mutation/selectors` rather than comparing
-container names in the loop, so one vocabulary describes a wrapper and a built-in. Put the helper in its own file beside
-the generated `mutator.go`:
+**Extend the generated mutator with `editors` instead of hand-rolled loops.** A scaffolded mutator is the same contract
+with a different surface: it emits a general `Edit(func(*T) error)` and `EditObjectMetadata`, and those are what you
+extend. They are enough for a flat spec, but not for a CRD that carries a pod template per node group. For that shape,
+put a helper in its own file beside the generated `mutator.go`:
 
-Record through the generated `Edit` method, never by adding a field to `featurePlan`. `featurePlan` lives in the
-generated `mutator.go`, so a new field there is erased by the next `--force`. `Edit` appends to the active feature plan
-and the generated `Apply` runs it, which keeps the helper entirely in your own file:
+- Use the constructors in `pkg/mutation/editors` (`NewContainerEditor`, `NewPodSpecEditor`, `NewObjectMetaEditor`). Each
+  takes a pointer to the field it edits, so it works on a container or pod spec nested anywhere in the CRD.
+- Select containers with `pkg/mutation/selectors` rather than by comparing names in a loop, so one vocabulary describes
+  a wrapper and a built-in.
+- Record through the generated `Edit` method, never by adding a field to `featurePlan`: that type lives in the generated
+  `mutator.go`, so the next `--force` erases the field.
+- Register name-specific calls before any call that renames a container. A helper recorded through `Edit` sees the
+  renames of earlier calls in the same feature, which a built-in workload does not.
 
-```go
-// podtemplate.go, hand-written.
-func (m *Mutator) EditNodeSetContainers(
-    nodeSet string, sel selectors.ContainerSelector, fn func(*editors.ContainerEditor) error,
-) {
-    m.Edit(func(mq *examplev1.MessageQueue) error {
-        for i := range mq.Spec.NodeSets {
-            if mq.Spec.NodeSets[i].Name != nodeSet {
-                continue
-            }
-            containers := mq.Spec.NodeSets[i].PodTemplate.Spec.Containers
-            for j := range containers {
-                if !sel(j, &containers[j]) {
-                    continue
-                }
-                if err := fn(editors.NewContainerEditor(&containers[j])); err != nil {
-                    return err
-                }
-            }
-        }
-        return nil
-    })
-}
-```
-
-**Matching is not identical to the built-in workloads.** A built-in takes one container snapshot per feature, after
-presence operations and before any edit runs, and matches every selector in that feature against it, so a rename by one
-edit cannot change what a later edit in the same feature selects. A helper recorded through `Edit` runs against the live
-object, so a second call in the same feature sees the first call's renames. Reproducing the snapshot would mean editing
-the generated `mutator.go`, which regeneration erases. Register name-specific helper calls before any call that renames
-a container, or use `selectors.AllContainers()`. Within a single call it does not arise: each `ContainerEditor` is
-scoped to the container it was given.
+Read `nested-pod-templates.md` in this skill's folder before you write one: it holds a complete helper and explains the
+ordering rule.
 
 ### 4. Implement status handlers
 
@@ -392,61 +360,10 @@ non-empty namespace instead of requiring one, and the identity function should o
 
 ## When Apply is rejected: "field not declared in schema"
 
-```text
-failed to create typed patch object: .spec.nodeSets[0].volumeClaimTemplates[0].status:
-field not declared in schema
-```
-
-The API server's field manager types a patch against the target's OpenAPI schema before merging, so a Go type that
-describes more than the CRD declares fails the whole apply. The usual cause is a **core struct used as a field type**: a
-CRD declaring `spec.nodeSets[].volumeClaimTemplates` as `[]corev1.PersistentVolumeClaim` marshals `status: {}` inside
-every template while its own schema declares no `status` there. `Update` prunes the field silently, which is why the
-error appears on the first apply after a move from `Update`-based reconciliation. The struct tag is not the missing
-piece: `PersistentVolumeClaim.Status` does carry `json:"status,omitempty"`, and `omitempty` has no effect on a struct
-value in `encoding/json`, so a zero status still marshals as `{}`.
-
-**The framework has no hook for this.** No builder option rewrites the object between `Mutate` and the patch. Two
-approaches work today.
-
-**Sanitize in a `client.Client` decorator installed in `ReconcileContext.Client`.** The framework owns the apply path:
-`applyResource` patches the very object `Mutate` stored as the resource's desired state, and the response is decoded
-back into that same object, which the status, grace, and suspension handlers then read. A sanitizer must therefore prune
-the request **and** put the server's response back into the typed object, which makes the decorator the only workable
-place today.
-
-```go
-func (c applyClient) Patch(
-    ctx context.Context, obj client.Object, patch client.Patch, opts ...client.PatchOption,
-) error {
-    if patch.Type() != types.ApplyPatchType {
-        return c.Client.Patch(ctx, obj, patch, opts...)
-    }
-    content, err := runtime.DefaultUnstructuredConverter.ToUnstructured(obj)
-    if err != nil {
-        return err
-    }
-    u := &unstructured.Unstructured{Object: content}
-    if u.GroupVersionKind().Empty() { // an unstructured object cannot infer its GVK from the Go type
-        gvk, err := apiutil.GVKForObject(obj, c.Client.Scheme())
-        if err != nil {
-            return err
-        }
-        u.SetGroupVersionKind(gvk)
-    }
-    pruneUndeclaredFields(u) // delete the exact undeclared paths, here the nested status
-    if err := c.Client.Patch(ctx, u, patch, opts...); err != nil {
-        return err
-    }
-    return runtime.DefaultUnstructuredConverter.FromUnstructured(u.Object, obj) // response back into obj
-}
-```
-
-Keep `pruneUndeclaredFields` narrow, deleting named paths. A blanket "strip every empty map" pass eventually removes a
-field the operator meant to send.
-
-**Or manage the kind through the unstructured primitives** (`pkg/primitives/unstructured/*`), whose baseline is a
-`*unstructured.Unstructured`. No Go struct is marshalled, so no undeclared field appears. The cost is the typed API:
-mutations edit the content map through `editors.UnstructuredContentEditor`.
+The Go type marshals a field that the CRD does not declare, usually the `status` of a core struct used as a field type,
+and `omitempty` does not remove it. No builder option rewrites the object before the patch. Before you work around it,
+read `apply-rejected.md` in this skill's folder: it holds the two approaches that work, a pruning `client.Client`
+decorator and the unstructured primitives.
 
 ## Anti-patterns
 
@@ -474,6 +391,9 @@ with `go doc`, `go doc` wins.
 
 ## References
 
+- `nested-pod-templates.md`: a complete mutator helper for pod templates nested in a CRD, and how it differs from the
+  built-in workloads.
+- `apply-rejected.md`: the cause of "field not declared in schema" and the two approaches that work.
 - `references/custom-resource.md`: the complete worked example (a `MessageQueue` workload CRD, plus a `DNSRecord`
   integration example), including the full mutator, builder, resource, and feature mutation listings, the
   status-constant reference table, and the cluster-scoped and category-specific sections referenced above.

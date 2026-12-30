@@ -152,11 +152,17 @@ The agent loads the other skills by itself when your task matches them.
 
 ### Claude Code
 
-Install it for yourself from this repository:
+Install it for yourself from this repository. Replace `<tag>` with your framework tag:
 
 ```
-/plugin marketplace add sourcehawk/operator-component-framework
+/plugin marketplace add sourcehawk/operator-component-framework@<tag>
 /plugin install ocf
+```
+
+To move to another tag, remove the marketplace first, and then run the two commands above with the new tag:
+
+```
+/plugin marketplace remove operator-component-framework
 ```
 
 To share it with everyone working on your operator, commit the marketplace and plugin to your repository's

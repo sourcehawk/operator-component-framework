@@ -2,7 +2,7 @@
 # simulator's data behind them. Start with `make observability-up`.
 services:
   prometheus:
-    image: prom/prometheus:v3.15.1
+    image: prom/prometheus:v3.17.0
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --web.enable-lifecycle
@@ -15,7 +15,7 @@ services:
       - "host.docker.internal:host-gateway"
 
   grafana:
-    image: grafana/grafana:13.2.4
+    image: grafana/grafana:13.4.1
     ports:
       - "127.0.0.1:3000:3000"
     environment:

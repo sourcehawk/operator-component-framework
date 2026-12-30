@@ -49,6 +49,10 @@ func (c applyClient) Patch(
 }
 ```
 
+Passing `patch` on unchanged is correct here. The framework always patches with `client.Apply`, which marshals the
+object that it receives, so the request holds the pruned `u`. A `client.RawPatch` keeps its own bytes, so this decorator
+does not prune one that your own code sends through the same client.
+
 Keep `pruneUndeclaredFields` narrow, deleting named paths. A blanket "strip every empty map" pass eventually removes a
 field the operator meant to send.
 

@@ -64,7 +64,7 @@ var _ = Describe("DeleteOnlyIfOwned", func() {
 		return res
 	}
 
-	createConfigMap := func(owned bool) *corev1.ConfigMap {
+	createConfigMap := func(owned bool) {
 		GinkgoHelper()
 		cm := &corev1.ConfigMap{
 			ObjectMeta: metav1.ObjectMeta{Name: cmName, Namespace: namespace},
@@ -74,7 +74,6 @@ var _ = Describe("DeleteOnlyIfOwned", func() {
 			Expect(controllerutil.SetControllerReference(owner, cm, scheme.Scheme)).To(Succeed())
 		}
 		Expect(k8sClient.Create(ctx, cm)).To(Succeed())
-		return cm
 	}
 
 	BeforeEach(func() {

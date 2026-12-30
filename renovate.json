@@ -35,6 +35,21 @@
         "k8s.io/client-go"
       ],
       "groupName": "kubernetes-and-controller-runtime"
+    },
+    {
+      "description": "k8s.io v0.38 moved to structured-merge-diff v7, and no controller-runtime release supports it yet: v0.25 is built on v0.37. Raise this limit when controller-runtime v0.26 is released. controller-runtime has no limit on purpose: the Renovate pull request for v0.26 is the signal to raise this one.",
+      "matchPackageNames": [
+        "k8s.io/api",
+        "k8s.io/apiextensions-apiserver",
+        "k8s.io/apimachinery",
+        "k8s.io/client-go"
+      ],
+      "allowedVersions": "<0.38.0"
+    },
+    {
+      "description": "Keep the major version that the k8s.io modules use. v7 requires Go 1.27, which would raise the minimum Go version of every consumer. Move to it together with k8s.io v0.38. Renovate proposes v7 as an update of the v6 module path, so this name covers it.",
+      "matchPackageNames": ["sigs.k8s.io/structured-merge-diff/v6"],
+      "allowedVersions": "<7.0.0"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ocf",
-  "description": "Skills, scaffolding workflows, and a guidelines reviewer for building Kubernetes operators with the operator-component-framework.",
+  "description": "Knowledge and scaffolding skills, and a guidelines reviewer for building Kubernetes operators with the operator-component-framework.",
   "author": {
     "name": "sourcehawk",
     "url": "https://github.com/sourcehawk"

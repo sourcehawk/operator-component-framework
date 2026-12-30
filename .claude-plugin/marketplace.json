@@ -9,7 +9,7 @@
     {
       "name": "ocf",
       "source": "./plugin",
-      "description": "Skills, scaffolding commands, and a guidelines reviewer for building Kubernetes operators with the operator-component-framework.",
+      "description": "Knowledge and scaffolding skills, and a guidelines reviewer for building Kubernetes operators with the operator-component-framework.",
       "category": "development"
     }
   ]

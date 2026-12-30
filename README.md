@@ -138,6 +138,9 @@ reviewer. It works in [Claude Code](https://code.claude.com), [Codex](https://de
 In each of them, pin the plugin to the framework tag your `go.mod` requires, so the skills describe the same API you
 compile against. Without a pin the plugin tracks the default branch, and the guidance can drift ahead of your release.
 
+Codex and Antigravity need tag `v0.25.0` or later. An older tag installs there without an error, but some of the skills
+are missing, renamed, or cut off.
+
 | Skill                  | What it does                                        |
 | ---------------------- | --------------------------------------------------- |
 | `docs <topic>`         | Answers a question from the bundled framework docs  |
@@ -192,6 +195,13 @@ codex plugin add ocf@operator-component-framework
 
 Then mention a skill as `$ocf:docs`, `$ocf:new-component`, `$ocf:new-wrapper`, or `$ocf:review`.
 
+To move to another tag, remove the marketplace first, and then run the two commands above with the new tag. If you skip
+this step, Codex keeps the skills of the old tag:
+
+```bash
+codex plugin marketplace remove operator-component-framework
+```
+
 ### Antigravity
 
 Replace `<tag>` with your framework tag:
@@ -200,7 +210,8 @@ Replace `<tag>` with your framework tag:
 agy plugin install https://github.com/sourcehawk/operator-component-framework/tree/<tag>/plugin
 ```
 
-Then pick the `docs`, `new-component`, `new-wrapper`, or `review` skill from the `/` menu.
+Then pick the `docs`, `new-component`, `new-wrapper`, or `review` skill from the `/` menu. To move to another tag, run
+the command again with the new tag.
 
 ## Contributing
 

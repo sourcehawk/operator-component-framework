@@ -1,14 +1,22 @@
 ---
-description: Scaffold an operator-component-framework primitive wrapper for a custom resource
-argument-hint: [kind]
+name: new-wrapper
+description:
+  Use when asked to scaffold or generate a new operator-component-framework
+  (github.com/sourcehawk/operator-component-framework) primitive wrapper for a custom resource.
+argument-hint: "[kind]"
 ---
 
-Scaffold a custom resource wrapper (a framework primitive for a CRD-backed type). Target kind (may be empty): $ARGUMENTS
+# Scaffold a custom resource wrapper
 
-First invoke the `ocf:custom-resource-wrappers` skill and follow it. Then:
+Scaffold a custom resource wrapper (a framework primitive for a CRD-backed type). Target kind the user gave: $ARGUMENTS
+
+If no kind follows the colon, or a literal placeholder does, take the kind from the user's message, and ask for it if
+the message has none.
+
+First invoke this plugin's `custom-resource-wrappers` skill (`ocf:custom-resource-wrappers`) and follow it. Then:
 
 1. Confirm this project uses the framework: `go.mod` must require `github.com/sourcehawk/operator-component-framework`.
-   If it does not, stop and say this command is for operators built on that framework.
+   If it does not, stop and say this skill is for operators built on that framework.
 2. Check the target kind is not already covered by a built-in primitive (see the `ocf:using-primitives` skill's built-in
    list). If it is, use the built-in primitive instead and say so.
 3. Ask whether a full wrapper is warranted. If the operator only needs to apply the resource without typed mutations or

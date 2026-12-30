@@ -37,7 +37,7 @@
       "groupName": "kubernetes-and-controller-runtime"
     },
     {
-      "description": "k8s.io v0.38 moved to structured-merge-diff v7, and no controller-runtime release supports it yet: v0.25 is built on v0.37. Raise this limit when controller-runtime v0.26 is released.",
+      "description": "k8s.io v0.38 moved to structured-merge-diff v7, and no controller-runtime release supports it yet: v0.25 is built on v0.37. Raise this limit when controller-runtime v0.26 is released. controller-runtime has no limit on purpose: the Renovate pull request for v0.26 is the signal to raise this one.",
       "matchPackageNames": [
         "k8s.io/api",
         "k8s.io/apiextensions-apiserver",

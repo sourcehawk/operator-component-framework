@@ -47,7 +47,7 @@
       "allowedVersions": "<0.38.0"
     },
     {
-      "description": "Keep the major version that the k8s.io modules use. v7 requires Go 1.27, which would raise the minimum Go version of every consumer. Move to it together with k8s.io v0.38.",
+      "description": "Keep the major version that the k8s.io modules use. v7 requires Go 1.27, which would raise the minimum Go version of every consumer. Move to it together with k8s.io v0.38. Renovate proposes v7 as an update of the v6 module path, so this name covers it.",
       "matchPackageNames": ["sigs.k8s.io/structured-merge-diff/v6"],
       "allowedVersions": "<7.0.0"
     }
